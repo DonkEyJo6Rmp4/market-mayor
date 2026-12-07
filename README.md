@@ -10,6 +10,8 @@
 
 GitHub Actions 會執行測試並發佈 `dist/pages/`。網站使用相對資源路徑和 hash 路由，支援 `github.io/儲存庫名稱/` 下的子目錄。設定方式見 [GitHub Pages 發佈來源](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
+如果使用分支發佈，將包含新版根目錄 `index.html` 的變更推到 GitHub，然後在 **Settings → Pages** 選 **Deploy from a branch → main → /(root)** 並儲存。GitHub Pages 會直接使用根目錄的 Demo 首頁。兩種發佈方式共用同一個首頁和瀏覽器模組。
+
 測試者用同一個瀏覽器開「市民入口」和「頭家入口」，或分成兩個同網站分頁。預約、收件匣、照片、改價與市場章保存在該瀏覽器的測試資料庫。不同裝置或瀏覽器設定檔各自測試，訂單不會跨裝置同步。正式 LINE 通知和登入沒有串接。需要重跑時，按「重設示範資料」並確認。
 
 也可在本機預覽 Pages 版，以下網址使用子目錄模擬 GitHub Pages 的專案網址。

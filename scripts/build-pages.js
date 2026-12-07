@@ -34,6 +34,7 @@ for (const file of files) {
   await mkdir(new URL('.', target), { recursive: true });
   await copyFile(new URL(file, root), target);
 }
-await copyFile(new URL('src/pages/shell.html', root), new URL('index.html', destination));
+// 根目錄與 Actions 產物共用首頁，讓兩種 Pages 發佈方式都能載入同一套介面。
+await copyFile(new URL('index.html', root), new URL('index.html', destination));
 await writeFile(new URL('.nojekyll', destination), '');
 console.log('GitHub Pages 產物已建立於 dist/pages/');

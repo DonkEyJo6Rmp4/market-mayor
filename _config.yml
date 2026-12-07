@@ -1,0 +1,22 @@
+# GitHub Pages 若從 main / (root) 發佈，Jekyll 只需呈現 Demo 首頁與瀏覽器模組。
+exclude:
+  - README.md
+  - docs
+  - scripts
+  - test
+  - dist
+  - package.json
+  - src/server.js
+  - src/db/database.js
+  - src/db/schema.sql
+  - src/web/app.js
+  - src/web/session.js
+  - node_modules
+  - .data
+  - .env
+  - .env.example
+  - backups
+  - credentials
+  - exports
+  - secrets
+  - uploads
