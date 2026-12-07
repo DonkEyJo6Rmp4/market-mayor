@@ -40,23 +40,33 @@ export function searchCatalog(db, query) {
   );
 }
 
-export function pickupOptions(db, stallId, now) {
+export function demoPickupSlots(stallId, now) {
   const template = demoStalls.find((stall) => stall.id === stallId);
   if (!template) return [];
 
+  const slots = [];
+  for (let offset = 0; offset < 3; offset += 1) {
+    const values = taipeiDate.formatToParts(new Date(now.getTime() + offset * 86_400_000));
+    const parts = Object.fromEntries(values.map(({ type, value }) => [type, value]));
+    const day = [parts.year, parts.month, parts.day].join('-');
+    for (const time of template.slots) {
+      const starts = new Date(day + 'T' + time + ':00+08:00');
+      const ends = new Date(starts.getTime() + 30 * 60_000);
+      slots.push({ starts_at: starts.toISOString(), ends_at: ends.toISOString(), capacity: 3 });
+    }
+  }
+  return slots;
+}
+
+export function pickupOptions(db, stallId, now) {
   const horizon = new Date(now.getTime() + 3 * 86_400_000);
   db.transaction(() => {
     // 依臺北日曆每天補時段。只補缺少的資料，重整不會重置名額。
-    for (let offset = 0; offset < 3; offset += 1) {
-      const day = taipeiDate.format(new Date(now.getTime() + offset * 86_400_000));
-      for (const time of template.slots) {
-        const starts = new Date(day + 'T' + time + ':00+08:00');
-        const ends = new Date(starts.getTime() + 30 * 60_000);
-        db.run(
-          `INSERT OR IGNORE INTO pickup_slots (stall_id, starts_at, ends_at, capacity) VALUES (?, ?, ?, 3)`,
-          stallId, starts.toISOString(), ends.toISOString(),
-        );
-      }
+    for (const slot of demoPickupSlots(stallId, now)) {
+      db.run(
+        `INSERT OR IGNORE INTO pickup_slots (stall_id, starts_at, ends_at, capacity) VALUES (?, ?, ?, ?)`,
+        stallId, slot.starts_at, slot.ends_at, slot.capacity,
+      );
     }
   });
 

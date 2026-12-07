@@ -12,7 +12,7 @@ export const orderStatuses = Object.freeze({
   cancelled: '已取消',
 });
 
-const actions = new Map([
+export const orderActions = new Map([
   ['accept', { from: 'pending', to: 'accepted' }],
   ['reject', { from: 'pending', to: 'rejected' }],
   ['prepare', { from: 'accepted', to: 'preparing' }],
@@ -20,6 +20,15 @@ const actions = new Map([
   ['complete', { from: 'ready', to: 'completed' }],
   ['cancel', { from: 'pending', to: 'cancelled' }],
 ]);
+
+export function pickupPayment(order, form) {
+  const grams = toGrams(form.actual, 'g');
+  if (!grams || form.code?.trim().toUpperCase() !== orderCode(order.id) || form.paid !== 'yes') {
+    throw new AppError(422, '核銷前請核對取貨編號、實重及現場付款。');
+  }
+  // 實付採下單當時的計價基準。商品改價後仍使用訂單快照。
+  return { grams, amount: estimatePrice(grams, order.price_twd, order.base_grams) };
+}
 
 const orderDetails = `SELECT r.*, s.name AS stall_name, s.location, s.owner_id, p.starts_at, p.ends_at
   FROM reservations r JOIN stalls s ON s.id = r.stall_id JOIN pickup_slots p ON p.id = r.slot_id`;
@@ -93,7 +102,7 @@ export function submitReservation(db, actor, form, date) {
 }
 
 export function changeOrder(db, actor, id, action, form, date) {
-  const transition = actions.get(action);
+  const transition = orderActions.get(action);
   if (!transition) throw new AppError(422, '無法辨識訂單操作。');
   const citizenAction = action === 'cancel';
   if (citizenAction) requireRole(actor, 'citizen');
@@ -112,12 +121,9 @@ export function changeOrder(db, actor, id, action, form, date) {
     let actualGrams = null;
     let actualTwd = null;
     if (action === 'complete') {
-      actualGrams = toGrams(form.actual, 'g');
-      if (!actualGrams || form.code?.trim().toUpperCase() !== orderCode(order.id) || form.paid !== 'yes') {
-        throw new AppError(422, '核銷前請核對取貨編號、實重及現場付款。');
-      }
-      // 實付採下單時鎖住的計價基準。頭家更新售價不會改變這筆交易。
-      actualTwd = estimatePrice(actualGrams, order.price_twd, order.base_grams);
+      const payment = pickupPayment(order, form);
+      actualGrams = payment.grams;
+      actualTwd = payment.amount;
     }
 
     const now = date.toISOString();

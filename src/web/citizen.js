@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { estimatePrice, WEIGHT_UNITS } from '../../public/weights.js';
 import { findStall, searchCatalog } from '../domain/catalog.js';
 import { orderCode, unitLabel } from '../domain/common.js';
@@ -90,6 +89,10 @@ export function stallPage(db, id) {
   const stall = findStall(db, id);
   const products = db.all('SELECT * FROM products WHERE stall_id = ? ORDER BY rowid', id);
   for (const product of products) product.resting = stall.resting;
+  return renderStallPage(stall, products);
+}
+
+export function renderStallPage(stall, products) {
   return layout(stall.name, `
     <a class="back" href="/stalls">‹ 全部攤位</a>
     <section class="stall-intro">
@@ -107,6 +110,10 @@ export function stallPage(db, id) {
 
 export function searchPage(db, query) {
   const results = searchCatalog(db, query);
+  return renderSearchPage(results, query);
+}
+
+export function renderSearchPage(results, query) {
   let content = '<div class="empty">找不到相符的攤位或品項。可以換個名稱，或<a href="/demo/line">問籃仔</a>。</div>';
   if (results.length) content = '<div class="grid products">' + results.map(productCard).join('') + '</div>';
   return layout('搜尋攤位或品項', `<section class="page-head"><h1>搜尋攤位或品項</h1>${searchForm(query)}</section>${content}`, 'stalls');
@@ -152,7 +159,7 @@ export function productPage(product, slots, actor) {
       </section>
       <form class="panel weight-form" action="/reservations" method="post" data-weight-form
         data-price="${product.price_twd}" data-base="${product.base_grams}">
-        ${token}${hidden('product', product.id)}${hidden('revision', product.revision)}${hidden('submission', randomUUID())}
+        ${token}${hidden('product', product.id)}${hidden('revision', product.revision)}${hidden('submission', globalThis.crypto.randomUUID())}
         <h2>挑份量與取貨時間</h2>
         <fieldset><legend>想買多少？</legend>
           <div class="chips">${weightChoices(product)}</div>

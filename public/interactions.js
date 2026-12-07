@@ -1,7 +1,11 @@
 import { estimatePrice, fromGrams, toGrams } from './weights.js';
 
 // 使用者切換單位時保留最後一個有效的克重。手動輸入新數字才重新決定重量。
-for (const form of document.querySelectorAll('[data-weight-form]')) {
+export function enableWeightForms(root = document) {
+  for (const form of root.querySelectorAll('[data-weight-form]')) connectWeightForm(form);
+}
+
+function connectWeightForm(form) {
   const amount = form.elements.namedItem('amount') ?? form.elements.namedItem('actual');
   const unit = form.elements.namedItem('unit');
   const estimate = form.querySelector('[data-estimate]');
@@ -37,3 +41,5 @@ for (const form of document.querySelectorAll('[data-weight-form]')) {
     });
   }
 }
+
+if (typeof document !== 'undefined') enableWeightForms();

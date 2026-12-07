@@ -9,9 +9,11 @@ function priceBasis(value) {
 
 function validatedPhoto(photo, type) {
   if (!photo) return;
-  const jpeg = photo.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
-  const png = photo.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  const webp = photo.toString('ascii', 0, 4) === 'RIFF' && photo.toString('ascii', 8, 12) === 'WEBP';
+  // Uint8Array 可同時處理 Node.js Buffer 與瀏覽器檔案。
+  const jpeg = [0xff, 0xd8, 0xff].every((byte, index) => photo[index] === byte);
+  const png = [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => photo[index] === byte);
+  const webp = String.fromCharCode(...photo.subarray(0, 4)) === 'RIFF' &&
+    String.fromCharCode(...photo.subarray(8, 12)) === 'WEBP';
 
   if (photo.length <= 2_000_000) {
     if (type === 'image/jpeg' && jpeg) return;
@@ -21,9 +23,8 @@ function validatedPhoto(photo, type) {
   throw new AppError(422, '請使用 2 MB 以下的 JPG、PNG 或 WebP。');
 }
 
-export function saveDraft(db, actor, form, photo, date) {
+export function draftChanges(product, actor, form, photo) {
   requireRole(actor, 'vendor');
-  const product = findProduct(db, form.product ?? '');
   if (product.owner_id !== actor.id) throw new AppError(403, '只能更新自己的攤位。');
   if (product.revision !== Number(form.revision)) {
     throw new AppError(409, '品項已更新，請重新載入後再建立草稿。');
@@ -59,12 +60,19 @@ export function saveDraft(db, actor, form, photo, date) {
     validatedPhoto(photo.bytes, photo.type);
     source = 'photo';
   }
+  return { price, base, available: Number(available), source };
+}
+
+export function saveDraft(db, actor, form, photo, date) {
+  requireRole(actor, 'vendor');
+  const product = findProduct(db, form.product ?? '');
+  const { price, base, available, source } = draftChanges(product, actor, form, photo);
 
   return db.run(
     `INSERT INTO product_drafts
       (product_id, vendor_id, based_on_revision, price_twd, base_grams, available, source, photo, photo_type, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    product.id, actor.id, product.revision, price, base, Number(available), source,
+    product.id, actor.id, product.revision, price, base, available, source,
     photo?.bytes ?? null, photo?.type ?? null, date.toISOString(),
   ).lastInsertRowid;
 }

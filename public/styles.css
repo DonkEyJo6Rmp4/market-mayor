@@ -294,6 +294,22 @@ input:not([type="checkbox"]), select {
 .rich { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid #aabcaa; }
 .rich a { padding: 13px 8px; text-align: center; font-weight: 750; background: var(--white); border: 1px solid #d9e2d3; text-decoration: none; }
 .rich a:hover { background: var(--paper); }
+.pages-demo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.pages-demo p, .pages-demo .actions { font-size: .875rem; }
+.pages-demo .actions a { padding: 6px 3px; }
+.pages-demo .chip { padding-inline: 9px; }
+.pages-error { border-color: var(--red); background: #f9e6df; }
 .line-accounts { margin-top: 16px; }
 .inbox { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .inbox li { display: flex; justify-content: space-between; gap: 8px; }

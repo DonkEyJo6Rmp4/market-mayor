@@ -2,11 +2,15 @@ import { estimatePrice } from '../../public/weights.js';
 import { unitLabel } from './common.js';
 
 export function marketAnswer(db, question) {
-  const message = question.normalize('NFKC').trim().slice(0, 160);
   const products = db.all(
     `SELECT p.*, s.name AS stall_name, s.location, s.resting FROM products p JOIN stalls s ON s.id = p.stall_id
       ORDER BY length(p.name) DESC`,
   );
+  return answerFromProducts(products, question);
+}
+
+export function answerFromProducts(products, question) {
+  const message = question.normalize('NFKC').trim().slice(0, 160);
   for (const product of products) {
     if (!message.includes(product.name)) continue;
     const price = estimatePrice(product.portion_grams, product.price_twd, product.base_grams);
